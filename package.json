@@ -1,0 +1,33 @@
+{
+  "name": "tinyengine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A tiny game engine: one cell grid, drawn by a terminal or a browser canvas.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "dev": "node -e \"console.log('No terminal demo yet.\\nFirst piece to build: the cell buffer in src/core/buffer.ts. See README.md.')\"",
+    "dev:web": "node -e \"console.log('No browser demo yet.\\nThe canvas renderer comes after the terminal path works. Vite is added then, not before.')\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

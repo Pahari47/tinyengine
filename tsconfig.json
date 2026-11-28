@@ -1,0 +1,21 @@
+{
+  "compilerOptions": {
+    // NodeNext: import paths in .ts files use the .js extension that Node
+    // will load after compilation. Example: import { createBuffer } from "./buffer.js"
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    // No DOM lib on purpose. src/core must not see window or document.
+    // The canvas renderer will get a DOM-aware config when it is written.
+    "lib": ["ES2022"],
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["src", "tests", "vitest.config.ts"]
+}
