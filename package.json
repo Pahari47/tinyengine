@@ -19,7 +19,7 @@
     "dist"
   ],
   "scripts": {
-    "dev": "node -e \"console.log('No terminal demo yet.\\nFirst piece to build: the cell buffer in src/core/buffer.ts. See README.md.')\"",
+    "dev": "tsc -p tsconfig.dev.json && node dist-dev/examples/box/main.js",
     "dev:web": "node -e \"console.log('No browser demo yet.\\nThe canvas renderer comes after the terminal path works. Vite is added then, not before.')\"",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -27,6 +27,7 @@
     "lint": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }
