@@ -1,5 +1,5 @@
 import process from "node:process";
-import { createBuffer, createEngine, SceneManager, type Cell, type InputEvent, type Scene } from "../../src/index.js";
+import { createBuffer, createEngine, createEntities, SceneManager, type Cell, type Entity, type InputEvent, type Scene } from "../../src/index.js";
 import { createTerminalInput } from "../../src/renderers/terminal-input.js";
 import { createTerminalRenderer } from "../../src/renderers/terminal.js";
 
@@ -11,7 +11,7 @@ const height = Math.max(6, Math.min(12, rows));
 const buffer = createBuffer(width, height);
 const border: Cell = { char: "#", fg: "white", bg: "blue" };
 const interior: Cell = { char: " ", fg: "white", bg: "cyan" };
-const player: Cell = { char: "@", fg: "black", bg: "yellow" };
+const playerLook: Cell = { char: "@", fg: "black", bg: "yellow" };
 const hazardCell: Cell = { char: "X", fg: "white", bg: "red" };
 const ink: Cell = { char: " ", fg: "white", bg: "black" };
 
@@ -27,10 +27,61 @@ const directions: Record<string, [number, number]> = {
 };
 
 const keys: InputEvent[] = [];
-let x = 1;
-let y = 1;
+const entities = createEntities();
 const hazardX = width - 2;
 const hazardY = height - 2;
+
+const player: Entity = {
+    x: 1,
+    y: 1,
+    glyph: playerLook.char,
+    fg: playerLook.fg,
+    bg: playerLook.bg,
+    z: 1,
+    update() {
+        while (keys.length > 0) {
+            const event = keys.shift();
+            const step = event && !event.ctrl ? directions[event.key] : undefined;
+            if (!step) {
+                continue;
+            }
+            const nextX = player.x + step[0];
+            const nextY = player.y + step[1];
+            if (nextX < 1 || nextX > width - 2 || nextY < 1 || nextY > height - 2) {
+                return;
+            }
+            player.x = nextX;
+            player.y = nextY;
+            return;
+        }
+    },
+};
+
+function patrol(x: number, y: number): Entity {
+    let direction = 1;
+    let wait = 0;
+    const enemy: Entity = {
+        x,
+        y,
+        glyph: "e",
+        fg: "black",
+        bg: "magenta",
+        update(dt) {
+            wait += dt;
+            if (wait < 250) {
+                return;
+            }
+            wait -= 250;
+            const nextX = enemy.x + direction;
+            if (nextX < 1 || nextX > width - 2) {
+                direction = -direction;
+                return;
+            }
+            enemy.x = nextX;
+        },
+    };
+    return enemy;
+}
 
 function fill(cell: Cell): void {
     for (let row = 0; row < buffer.height; row++) {
@@ -68,46 +119,46 @@ const menu: Scene = {
     },
 };
 
+function paintRoom(): void {
+    for (let row = 0; row < height; row++) {
+        for (let column = 0; column < width; column++) {
+            const edge = column === 0 || row === 0 || column === width - 1 || row === height - 1;
+            buffer.set(column, row, edge ? border : interior);
+        }
+    }
+}
+
 const play: Scene = {
     enter() {
-        x = 1;
-        y = 1;
-        for (let row = 0; row < height; row++) {
-            for (let column = 0; column < width; column++) {
-                const edge = column === 0 || row === 0 || column === width - 1 || row === height - 1;
-                buffer.set(column, row, edge ? border : interior);
-            }
-        }
-        buffer.set(hazardX, hazardY, hazardCell);
-        buffer.set(x, y, player);
+        player.x = 1;
+        player.y = 1;
+        entities.clear();
+        entities.add({
+            x: hazardX,
+            y: hazardY,
+            glyph: hazardCell.char,
+            fg: hazardCell.fg,
+            bg: hazardCell.bg,
+        });
+        entities.add(patrol(3, 1));
+        entities.add(patrol(Math.max(1, width - 3), 2));
+        entities.add(patrol(2, height - 2));
+        entities.add(player);
     },
-    update() {
-        while (keys.length > 0) {
-            const event = keys.shift();
-            const step = event && !event.ctrl ? directions[event.key] : undefined;
-            if (!step) {
-                continue;
-            }
-            const nextX = x + step[0];
-            const nextY = y + step[1];
-            if (nextX < 1 || nextX > width - 2 || nextY < 1 || nextY > height - 2) {
-                return undefined;
-            }
-            if (nextX === hazardX && nextY === hazardY) {
-                return "over";
-            }
-            buffer.set(x, y, interior);
-            x = nextX;
-            y = nextY;
-            buffer.set(x, y, player);
-            return undefined;
-        }
-        return undefined;
+    update(dt) {
+        entities.update(dt);
+        const hit = entities.items().some((entity) => {
+            return entity !== player && entity.x === player.x && entity.y === player.y;
+        });
+        return hit ? "over" : undefined;
     },
     draw() {
+        paintRoom();
+        entities.draw(buffer);
         terminal.draw(buffer);
     },
     exit() {
+        entities.clear();
         keys.length = 0;
     },
 };

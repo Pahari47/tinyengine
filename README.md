@@ -71,7 +71,7 @@ even though the file on disk is `buffer.ts`. TypeScript does not rewrite that pa
 1. **Cell buffer** (`src/core/buffer.ts`). Create a grid, set a cell, get it back, clear the grid, resize it.
 2. **Terminal renderer** (`src/renderers/terminal.ts`). Turn a buffer into ANSI text, redraw only the cells that changed, and restore the terminal on exit, including on Ctrl+C.
 3. **Fixed-timestep game loop** (`src/core/engine.ts`). `update` runs at a steady rate. `draw` runs once per displayed frame. Tests use a fake clock.
-4. **Menu, play, and game over.** `npm run dev`. Space starts the room. Arrow keys or WASD move `@`. Stepping on the red `X` ends the game, and space returns to the title.
+4. **Menu, play, and game over.** `npm run dev`. Space starts the room. Arrow keys or WASD move `@`. Touching a moving `e` or the red `X` ends the game, and space returns to the title.
 5. **Terminal keyboard input.** Raw keypresses become an `InputEvent`. `npm run keys` prints `up`, `w`, `space`, `escape`, `ctrl-c`.
 
 Entities and the canvas renderer come after that. Snake and dodge come after both renderers exist.
