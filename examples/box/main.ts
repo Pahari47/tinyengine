@@ -1,5 +1,6 @@
 import process from "node:process";
 import { createBuffer, createEngine } from "../../src/index.js";
+import { createTerminalInput } from "../../src/renderers/terminal-input.js";
 import { createTerminalRenderer } from "../../src/renderers/terminal.js";
 
 const columns = process.stdout.columns || 80;
@@ -23,26 +24,50 @@ let x = 1;
 let y = 1;
 buffer.set(x, y, player);
 
-const terminal = createTerminalRenderer();
-terminal.start();
+const directions: Record<string, [number, number]> = {
+    up: [0, -1],
+    down: [0, 1],
+    left: [-1, 0],
+    right: [1, 0],
+    w: [0, -1],
+    s: [0, 1],
+    a: [-1, 0],
+    d: [1, 0],
+};
 
-let moveMs = 0;
+const moves: Array<[number, number]> = [];
+const terminal = createTerminalRenderer();
+const input = createTerminalInput({
+    onEvent(event) {
+        if (event.ctrl && event.key === "c") {
+            input.stop();
+            terminal.end();
+            process.exit(0);
+        }
+        const step = event.ctrl ? undefined : directions[event.key];
+        if (step) {
+            moves.push(step);
+        }
+    },
+});
+
+terminal.start();
+input.start();
+
 const engine = createEngine({
-    update(dt) {
-        moveMs += dt;
-        if (moveMs < 80) {
+    update() {
+        const step = moves.shift();
+        if (!step) {
             return;
         }
-        moveMs -= 80;
-        buffer.set(x, y, interior);
-        x += 1;
-        if (x > width - 2) {
-            x = 1;
-            y += 1;
-            if (y > height - 2) {
-                y = 1;
-            }
+        const nextX = x + step[0];
+        const nextY = y + step[1];
+        if (nextX < 1 || nextX > width - 2 || nextY < 1 || nextY > height - 2) {
+            return;
         }
+        buffer.set(x, y, interior);
+        x = nextX;
+        y = nextY;
         buffer.set(x, y, player);
     },
     draw() {
@@ -50,6 +75,3 @@ const engine = createEngine({
     },
 });
 engine.start();
-
-// resume() keeps Node running until SIGINT. The renderer restores the terminal.
-process.stdin.resume();

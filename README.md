@@ -29,7 +29,7 @@ npm run build
 | `npm run test:watch` | Re-run tests when files change |
 | `npm run lint` | Typecheck `src/` and `tests/` (`tsc --noEmit`) |
 | `npm run build` | Compile `src/` to `dist/` |
-| `npm run dev` | Moving `@` in the terminal |
+| `npm run dev` | Steer `@` with the arrow keys or WASD |
 | `npm run keys` | Print the name of each key. Ctrl+C exits |
 | `npm run dev:web` | Browser demo. Not written yet |
 
@@ -71,7 +71,7 @@ even though the file on disk is `buffer.ts`. TypeScript does not rewrite that pa
 1. **Cell buffer** (`src/core/buffer.ts`). Create a grid, set a cell, get it back, clear the grid, resize it.
 2. **Terminal renderer** (`src/renderers/terminal.ts`). Turn a buffer into ANSI text, redraw only the cells that changed, and restore the terminal on exit, including on Ctrl+C.
 3. **Fixed-timestep game loop** (`src/core/engine.ts`). `update` runs at a steady rate. `draw` runs once per displayed frame. Tests use a fake clock.
-4. **A moving `@` demo.** `npm run dev`.
+4. **A bordered room.** `npm run dev` moves `@` with the arrow keys or WASD.
 5. **Terminal keyboard input.** Raw keypresses become an `InputEvent`. `npm run keys` prints `up`, `w`, `space`, `escape`, `ctrl-c`.
 
 Scenes, entities, and the canvas renderer come after that. Snake and dodge come after both renderers exist.
