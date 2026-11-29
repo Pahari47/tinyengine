@@ -1,5 +1,5 @@
 import process from "node:process";
-import { createBuffer, createEngine } from "../../src/index.js";
+import { createBuffer, createEngine, SceneManager, type Cell, type InputEvent, type Scene } from "../../src/index.js";
 import { createTerminalInput } from "../../src/renderers/terminal-input.js";
 import { createTerminalRenderer } from "../../src/renderers/terminal.js";
 
@@ -9,20 +9,11 @@ const width = Math.max(8, Math.min(40, columns));
 const height = Math.max(6, Math.min(12, rows));
 
 const buffer = createBuffer(width, height);
-const border = { char: "#", fg: "white", bg: "blue" };
-const interior = { char: " ", fg: "white", bg: "cyan" };
-const player = { char: "@", fg: "black", bg: "yellow" };
-
-for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-        const edge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
-        buffer.set(x, y, edge ? border : interior);
-    }
-}
-
-let x = 1;
-let y = 1;
-buffer.set(x, y, player);
+const border: Cell = { char: "#", fg: "white", bg: "blue" };
+const interior: Cell = { char: " ", fg: "white", bg: "cyan" };
+const player: Cell = { char: "@", fg: "black", bg: "yellow" };
+const hazardCell: Cell = { char: "X", fg: "white", bg: "red" };
+const ink: Cell = { char: " ", fg: "white", bg: "black" };
 
 const directions: Record<string, [number, number]> = {
     up: [0, -1],
@@ -35,7 +26,109 @@ const directions: Record<string, [number, number]> = {
     d: [1, 0],
 };
 
-const moves: Array<[number, number]> = [];
+const keys: InputEvent[] = [];
+let x = 1;
+let y = 1;
+const hazardX = width - 2;
+const hazardY = height - 2;
+
+function fill(cell: Cell): void {
+    for (let row = 0; row < buffer.height; row++) {
+        for (let column = 0; column < buffer.width; column++) {
+            buffer.set(column, row, cell);
+        }
+    }
+}
+
+function writeLine(row: number, text: string): void {
+    const start = Math.max(0, Math.floor((buffer.width - text.length) / 2));
+    for (let i = 0; i < text.length && start + i < buffer.width; i++) {
+        buffer.set(start + i, row, { char: text[i] ?? " ", fg: ink.fg, bg: ink.bg });
+    }
+}
+
+function hasKey(name: string): boolean {
+    return keys.some((event) => !event.ctrl && event.key === name);
+}
+
+const menu: Scene = {
+    enter() {
+        fill(ink);
+        writeLine(1, "TINY");
+        writeLine(3, "SPACE");
+    },
+    update() {
+        return hasKey("space") ? "play" : undefined;
+    },
+    draw() {
+        terminal.draw(buffer);
+    },
+    exit() {
+        keys.length = 0;
+    },
+};
+
+const play: Scene = {
+    enter() {
+        x = 1;
+        y = 1;
+        for (let row = 0; row < height; row++) {
+            for (let column = 0; column < width; column++) {
+                const edge = column === 0 || row === 0 || column === width - 1 || row === height - 1;
+                buffer.set(column, row, edge ? border : interior);
+            }
+        }
+        buffer.set(hazardX, hazardY, hazardCell);
+        buffer.set(x, y, player);
+    },
+    update() {
+        while (keys.length > 0) {
+            const event = keys.shift();
+            const step = event && !event.ctrl ? directions[event.key] : undefined;
+            if (!step) {
+                continue;
+            }
+            const nextX = x + step[0];
+            const nextY = y + step[1];
+            if (nextX < 1 || nextX > width - 2 || nextY < 1 || nextY > height - 2) {
+                return undefined;
+            }
+            if (nextX === hazardX && nextY === hazardY) {
+                return "over";
+            }
+            buffer.set(x, y, interior);
+            x = nextX;
+            y = nextY;
+            buffer.set(x, y, player);
+            return undefined;
+        }
+        return undefined;
+    },
+    draw() {
+        terminal.draw(buffer);
+    },
+    exit() {
+        keys.length = 0;
+    },
+};
+
+const over: Scene = {
+    enter() {
+        fill(ink);
+        writeLine(1, "OVER");
+        writeLine(3, "SPACE");
+    },
+    update() {
+        return hasKey("space") ? "menu" : undefined;
+    },
+    draw() {
+        terminal.draw(buffer);
+    },
+    exit() {
+        keys.length = 0;
+    },
+};
+
 const terminal = createTerminalRenderer();
 const input = createTerminalInput({
     onEvent(event) {
@@ -44,34 +137,18 @@ const input = createTerminalInput({
             terminal.end();
             process.exit(0);
         }
-        const step = event.ctrl ? undefined : directions[event.key];
-        if (step) {
-            moves.push(step);
-        }
+        keys.push(event);
     },
 });
+const scenes = new SceneManager({ menu, play, over }, "menu");
 
 terminal.start();
 input.start();
-
-const engine = createEngine({
-    update() {
-        const step = moves.shift();
-        if (!step) {
-            return;
-        }
-        const nextX = x + step[0];
-        const nextY = y + step[1];
-        if (nextX < 1 || nextX > width - 2 || nextY < 1 || nextY > height - 2) {
-            return;
-        }
-        buffer.set(x, y, interior);
-        x = nextX;
-        y = nextY;
-        buffer.set(x, y, player);
+createEngine({
+    update(dt) {
+        scenes.update(dt);
     },
     draw() {
-        terminal.draw(buffer);
+        scenes.draw();
     },
-});
-engine.start();
+}).start();
