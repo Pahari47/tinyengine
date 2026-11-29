@@ -102,3 +102,68 @@ describe("terminal lifecycle", () => {
         term.end();
     });
 });
+
+describe("frame diff", () => {
+    it("writes the full frame once, then nothing when the buffer is unchanged", () => {
+        const writes: string[] = [];
+        const buffer = createBuffer(2, 1);
+        buffer.set(0, 0, { char: "A", fg: "", bg: "" });
+        buffer.set(1, 0, { char: "B", fg: "", bg: "" });
+        const term = createTerminalRenderer({
+            write(chunk) {
+                writes.push(chunk);
+            },
+            signals: false,
+        });
+
+        term.start();
+        writes.length = 0;
+        term.draw(buffer);
+        term.draw(buffer);
+
+        expect(writes).toEqual([renderFrame(buffer)]);
+    });
+
+    it("writes one string for the single cell that changed", () => {
+        const writes: string[] = [];
+        const buffer = createBuffer(2, 1);
+        buffer.set(0, 0, { char: "A", fg: "green", bg: "black" });
+        buffer.set(1, 0, { char: "B", fg: "green", bg: "black" });
+        const term = createTerminalRenderer({
+            write(chunk) {
+                writes.push(chunk);
+            },
+            signals: false,
+        });
+
+        term.start();
+        term.draw(buffer);
+        writes.length = 0;
+        buffer.set(1, 0, { char: "@", fg: "yellow", bg: "black" });
+        term.draw(buffer);
+
+        expect(writes).toEqual([
+            `\x1b[1;2H${RESET_STYLE}\x1b[33m\x1b[40m@${RESET_STYLE}`,
+        ]);
+    });
+
+    it("repaints the screen when the buffer size changes", () => {
+        const writes: string[] = [];
+        const buffer = createBuffer(2, 1);
+        buffer.set(0, 0, { char: "A", fg: "", bg: "" });
+        const term = createTerminalRenderer({
+            write(chunk) {
+                writes.push(chunk);
+            },
+            signals: false,
+        });
+
+        term.start();
+        term.draw(buffer);
+        writes.length = 0;
+        buffer.resize(2, 2);
+        term.draw(buffer);
+
+        expect(writes).toEqual([CLEAR_SCREEN + renderFrame(buffer)]);
+    });
+});

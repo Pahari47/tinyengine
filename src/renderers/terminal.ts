@@ -30,7 +30,7 @@ const NAMED_FG: Record<string, number> = {
     "bright-magenta": 95,
     "bright-cyan": 96,
     "bright-white": 97,
-}
+};
 
 export interface TerminalRenderer {
     start(): void;
@@ -46,9 +46,8 @@ export interface TerminalRendererOptions {
 }
 
 function foreground(color: string): string {
-    return paint(color, "fg")
+    return paint(color, "fg");
 }
-
 
 function background(color: string): string {
     return paint(color, "bg");
@@ -67,7 +66,7 @@ function paint(color: string, kind: "fg" | "bg"): string {
 
     const indexed = /^256:(\d{1,3})$/.exec(color);
     const indexText = indexed?.[1];
-    if (indexText != undefined) {
+    if (indexText !== undefined) {
         const index = Number(indexText);
         if (index >= 0 && index <= 255) {
             const channel = kind === "fg" ? 38 : 48;
@@ -89,6 +88,33 @@ function paint(color: string, kind: "fg" | "bg"): string {
     return "";
 }
 
+function shown(cell: Cell): Cell {
+    return {
+        char: cell.char === "" ? " " : cell.char,
+        fg: cell.fg,
+        bg: cell.bg,
+    };
+}
+
+function cellAt(buffer: CellBuffer, x: number, y: number): Cell {
+    return shown(buffer.get(x, y) ?? { char: " ", fg: "", bg: "" });
+}
+
+function sameCell(a: Cell, b: Cell | undefined): boolean {
+    return b !== undefined && a.char === b.char && a.fg === b.fg && a.bg === b.bg;
+}
+
+/** Copy the grid. The game keeps mutating the buffer this was read from. */
+export function snapshot(buffer: CellBuffer): Cell[] {
+    const cells: Cell[] = [];
+    for (let y = 0; y < buffer.height; y++) {
+        for (let x = 0; x < buffer.width; x++) {
+            cells.push(cellAt(buffer, x, y));
+        }
+    }
+    return cells;
+}
+
 export function renderFrame(buffer: CellBuffer): string {
     const parts: string[] = [];
     let fg: string | null = null;
@@ -103,7 +129,7 @@ export function renderFrame(buffer: CellBuffer): string {
                 fg = cell.fg;
                 bg = cell.bg;
             }
-            parts.push(cell.char === "" ? " " : cell.char)
+            parts.push(cell.char);
         }
     }
 
@@ -111,8 +137,53 @@ export function renderFrame(buffer: CellBuffer): string {
     return parts.join("");
 }
 
-function cellAt(buffer: CellBuffer, x: number, y: number): Cell {
-    return buffer.get(x, y) ?? { char: " ", fg: "", bg: "" };
+/**
+ * ANSI for the cells that differ from the previous frame.
+ * An empty string means the screen is already showing this buffer.
+ */
+export function renderDiff(buffer: CellBuffer, previous: readonly Cell[] | null): string {
+    if (previous === null || previous.length !== buffer.width * buffer.height) {
+        return renderFrame(buffer);
+    }
+
+    const parts: string[] = [];
+    let fg: string | null = null;
+    let bg: string | null = null;
+    // -1 forces a cursor move for the first changed cell.
+    let cursorX = -1;
+    let cursorY = -1;
+
+    for (let y = 0; y < buffer.height; y++) {
+        for (let x = 0; x < buffer.width; x++) {
+            const cell = cellAt(buffer, x, y);
+            if (sameCell(cell, previous[y * buffer.width + x])) {
+                continue;
+            }
+
+            if (cursorX !== x || cursorY !== y) {
+                parts.push(`\x1b[${y + 1};${x + 1}H`);
+            }
+            if (cell.fg !== fg || cell.bg !== bg) {
+                parts.push(RESET_STYLE, foreground(cell.fg), background(cell.bg));
+                fg = cell.fg;
+                bg = cell.bg;
+            }
+            parts.push(cell.char);
+            cursorX = x + 1;
+            cursorY = y;
+            // A following row needs its own cursor move. The terminal does not share our grid width.
+            if (cursorX >= buffer.width) {
+                cursorX = -1;
+                cursorY = -1;
+            }
+        }
+    }
+
+    if (parts.length === 0) {
+        return "";
+    }
+    parts.push(RESET_STYLE);
+    return parts.join("");
 }
 
 function attachSignals(restore: () => void, exit: (code: number) => void): () => void {
@@ -148,18 +219,20 @@ export function createTerminalRenderer(options: TerminalRendererOptions = {}): T
     });
     const exit = options.exit ?? ((code: number) => {
         process.exit(code);
-    })
+    });
     const signals = options.signals ?? true;
 
     let running = false;
     let detach = (): void => {};
+    let previous: Cell[] | null = null;
 
     function restore(): void {
         if (!running) {
             return;
         }
         running = false;
-        write(RESET_STYLE  + SHOW_CURSOR + LEAVE_ALT_SCREEN);
+        previous = null;
+        write(RESET_STYLE + SHOW_CURSOR + LEAVE_ALT_SCREEN);
         detach();
         detach = () => {};
     }
@@ -170,17 +243,23 @@ export function createTerminalRenderer(options: TerminalRendererOptions = {}): T
                 return;
             }
             running = true;
+            previous = null;
             write(ENTER_ALT_SCREEN + CLEAR_SCREEN + HIDE_CURSOR);
             if (signals) {
                 detach = attachSignals(restore, exit);
             }
         },
         draw(buffer) {
-            // One string, one write for terminal can paint between writes.
-            write(renderFrame(buffer));
+            const sizeChanged = previous !== null && previous.length !== buffer.width * buffer.height;
+            const frame = sizeChanged ? CLEAR_SCREEN + renderFrame(buffer) : renderDiff(buffer, previous);
+            // One write, after the whole diff is built. The terminal can paint between writes.
+            if (frame !== "") {
+                write(frame);
+            }
+            previous = snapshot(buffer);
         },
         end() {
             restore();
-        }
-    }
+        },
+    };
 }
