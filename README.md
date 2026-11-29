@@ -63,16 +63,14 @@ import { createBuffer } from "./buffer.js";
 
 even though the file on disk is `buffer.ts`. TypeScript does not rewrite that path. Node loads the compiled `.js` file.
 
-**Tests do not use real timers.** When the game loop exists, drive it with a fake clock so a test finishes in one tick instead of waiting on `setTimeout`.
+**Tests do not use real timers.** The game loop takes a clock. Tests move that clock forward and run the frame callback themselves.
 
-## What to build first
+## What is built
 
-Roadmap step 1, in this order:
-
-1. **Cell buffer** (`src/core/buffer.ts`). Create a grid, set a cell, get it back, clear the grid, resize it. Test those in `tests/`.
-2. **Terminal renderer** (`src/renderers/terminal.ts`). Turn a buffer into ANSI text, and always restore the terminal on exit (cursor, colors, alternate screen), including on Ctrl+C.
-3. **Fixed-timestep game loop** (`src/core/engine.ts`). Update logic at a steady rate. Draw whenever the display is ready. Test the loop with a fake clock.
-4. **A moving `@` demo** so `npm run dev` shows something on screen.
+1. **Cell buffer** (`src/core/buffer.ts`). Create a grid, set a cell, get it back, clear the grid, resize it.
+2. **Terminal renderer** (`src/renderers/terminal.ts`). Turn a buffer into ANSI text, redraw only the cells that changed, and restore the terminal on exit, including on Ctrl+C.
+3. **Fixed-timestep game loop** (`src/core/engine.ts`). `update` runs at a steady rate. `draw` runs once per displayed frame. Tests use a fake clock.
+4. **A moving `@` demo.** `npm run dev`.
 
 Scenes, entities, keyboard input, and the canvas renderer come after that. Snake and dodge come after both renderers exist.
 

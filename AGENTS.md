@@ -67,7 +67,7 @@ AGENTS.md
 - TypeScript `strict: true`. Avoid `any`; prefer `unknown` plus narrowing.
 - Named exports, no default exports.
 - Small files with one clear responsibility.
-- Comments explain *why*, not *what*. Add short doc comments on public API.
+- Do not add unnecessary comments. Comment only when the code would mislead without it: a hidden constraint, a bug the obvious version would have, or a platform quirk. Do not restate the code, narrate a function, or add a doc comment that repeats the name. Explain concepts in the chat, not in the source.
 - Keep functions short and pure where possible. Isolate side effects (I/O, timers) at the edges.
 
 ## Testing

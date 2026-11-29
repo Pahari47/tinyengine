@@ -1,7 +1,3 @@
-/**
- * One drawable cell. with colour strings as renderer decide
- */
-
 export interface Cell {
     char: string;
     fg: string;
@@ -35,7 +31,6 @@ function inBounds(x: number, y: number, width: number, height: number): boolean 
     return Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < width && y >= 0 && y < height;
 }
 
-// Buffer creation
 export function createBuffer(width: number, height: number): CellBuffer {
     assertSize(width, height);
 

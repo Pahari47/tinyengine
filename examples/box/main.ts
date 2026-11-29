@@ -1,5 +1,5 @@
 import process from "node:process";
-import { createBuffer } from "../../src/core/buffer.js";
+import { createBuffer, createEngine } from "../../src/index.js";
 import { createTerminalRenderer } from "../../src/renderers/terminal.js";
 
 const columns = process.stdout.columns || 80;
@@ -25,21 +25,31 @@ buffer.set(x, y, player);
 
 const terminal = createTerminalRenderer();
 terminal.start();
-terminal.draw(buffer);
 
-setInterval(() => {
-    buffer.set(x, y, interior);
-    x += 1;
-    if (x > width - 2) {
-        x = 1;
-        y += 1;
-        if (y > height - 2) {
-            y = 1;
+let moveMs = 0;
+const engine = createEngine({
+    update(dt) {
+        moveMs += dt;
+        if (moveMs < 80) {
+            return;
         }
-    }
-    buffer.set(x, y, player);
-    terminal.draw(buffer);
-}, 80);
+        moveMs -= 80;
+        buffer.set(x, y, interior);
+        x += 1;
+        if (x > width - 2) {
+            x = 1;
+            y += 1;
+            if (y > height - 2) {
+                y = 1;
+            }
+        }
+        buffer.set(x, y, player);
+    },
+    draw() {
+        terminal.draw(buffer);
+    },
+});
+engine.start();
 
 // resume() keeps Node running until SIGINT. The renderer restores the terminal.
 process.stdin.resume();

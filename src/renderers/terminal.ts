@@ -1,15 +1,10 @@
 import process from "node:process";
 import type { Cell, CellBuffer } from "../core/buffer.js";
 
-// Enter the alternate screen, where vim and less draw.
 export const ENTER_ALT_SCREEN = "\x1b[?1049h";
-
-// Return to the main screen and the user's shell scrollback.
 export const LEAVE_ALT_SCREEN = "\x1b[?1049l";
 export const HIDE_CURSOR = "\x1b[?25l";
 export const SHOW_CURSOR = "\x1b[?25h";
-
-// Clear, then put the cursor in the top-left.
 export const CLEAR_SCREEN = "\x1b[2J\x1b[H";
 export const RESET_STYLE = "\x1b[0m";
 
@@ -38,7 +33,6 @@ export interface TerminalRenderer {
     end(): void;
 }
 
-// Renderer customization options.
 export interface TerminalRendererOptions {
     write?: (chunk: string) => void;
     exit?: (code?: number) => void;
@@ -137,10 +131,6 @@ export function renderFrame(buffer: CellBuffer): string {
     return parts.join("");
 }
 
-/**
- * ANSI for the cells that differ from the previous frame.
- * An empty string means the screen is already showing this buffer.
- */
 export function renderDiff(buffer: CellBuffer, previous: readonly Cell[] | null): string {
     if (previous === null || previous.length !== buffer.width * buffer.height) {
         return renderFrame(buffer);
