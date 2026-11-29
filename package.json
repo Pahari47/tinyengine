@@ -20,6 +20,7 @@
   ],
   "scripts": {
     "dev": "tsc -p tsconfig.dev.json && node dist-dev/examples/box/main.js",
+    "keys": "tsc -p tsconfig.dev.json && node dist-dev/examples/keys/main.js",
     "dev:web": "node -e \"console.log('No browser demo yet.\\nThe canvas renderer comes after the terminal path works. Vite is added then, not before.')\"",
     "test": "vitest run",
     "test:watch": "vitest",

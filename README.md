@@ -10,7 +10,7 @@ Game logic -> Cell buffer -> Renderer
                               |- CanvasRenderer   (glyphs on <canvas>)
 ```
 
-This repository is the scaffold only. The engine itself is not written yet.
+Game code imports from `src/index.ts`. The terminal renderer and the keyboard reader stay outside that entry, because they are the Node-specific pieces.
 
 ## Setup
 
@@ -29,7 +29,8 @@ npm run build
 | `npm run test:watch` | Re-run tests when files change |
 | `npm run lint` | Typecheck `src/` and `tests/` (`tsc --noEmit`) |
 | `npm run build` | Compile `src/` to `dist/` |
-| `npm run dev` | Terminal demo. Not written yet |
+| `npm run dev` | Moving `@` in the terminal |
+| `npm run keys` | Print the name of each key. Ctrl+C exits |
 | `npm run dev:web` | Browser demo. Not written yet |
 
 `lint` is the TypeScript compiler, not a separate linter. That keeps the toolchain small until a style linter is actually needed.
@@ -71,8 +72,9 @@ even though the file on disk is `buffer.ts`. TypeScript does not rewrite that pa
 2. **Terminal renderer** (`src/renderers/terminal.ts`). Turn a buffer into ANSI text, redraw only the cells that changed, and restore the terminal on exit, including on Ctrl+C.
 3. **Fixed-timestep game loop** (`src/core/engine.ts`). `update` runs at a steady rate. `draw` runs once per displayed frame. Tests use a fake clock.
 4. **A moving `@` demo.** `npm run dev`.
+5. **Terminal keyboard input.** Raw keypresses become an `InputEvent`. `npm run keys` prints `up`, `w`, `space`, `escape`, `ctrl-c`.
 
-Scenes, entities, keyboard input, and the canvas renderer come after that. Snake and dodge come after both renderers exist.
+Scenes, entities, and the canvas renderer come after that. Snake and dodge come after both renderers exist.
 
 Design rules and the longer roadmap live in [AGENTS.md](AGENTS.md).
 
